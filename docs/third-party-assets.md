@@ -25,6 +25,7 @@ Imported files were normalized to LF line endings and are otherwise unchanged ex
 | `sections/main-product.liquid`                                                             | `aria-label` on the quantity input                                                                   |
 | `templates/collection.json`                                                                | vertical filter layout, 3 columns, square images                                                     |
 | `templates/product.json`                                                                   | adds the "Coffee details" section                                                                    |
+| `templates/index.json`                                                                     | saved by the Theme Editor: "Shop all" links to the `coffee` collection, header comment, key reorder  |
 | `config/settings_schema.json`, `locales/en.default.json`, `locales/en.default.schema.json` | the "Coffee" settings group and the new strings                                                      |
 
 Files added by this repository (not from Dawn): `sections/product-coffee-specs.liquid`, `sections/main-roaster.liquid`, `snippets/coffee-tokens.liquid`, `templates/metaobject/roaster.json`, `assets/section-product-coffee-specs.css`, `assets/section-main-roaster.css`, `assets/component-coffee-facets.css`.
