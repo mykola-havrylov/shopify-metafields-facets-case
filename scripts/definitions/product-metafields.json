@@ -70,7 +70,7 @@
       "key": "tasting_notes",
       "name": "Tasting notes",
       "type": "list.single_line_text_field",
-      "description": "Flavor notes shown as chips on the product page. Not a facet: high cardinality.",
+      "description": "Flavor notes shown as chips on the product page. Not a facet: free-form editorial text.",
       "filterable": false,
       "validations": [
         { "name": "list.min", "value": "1" },
@@ -81,7 +81,7 @@
       "key": "variety",
       "name": "Variety",
       "type": "list.single_line_text_field",
-      "description": "Coffee varieties. Not a facet: high-cardinality vocabulary.",
+      "description": "Coffee varieties. Not a facet: not a buying criterion for this audience.",
       "filterable": false,
       "validations": [
         { "name": "list.min", "value": "1" },

@@ -1,6 +1,8 @@
-// Idempotent seed of the coffee catalog: one manual collection, products with Size x Grind variants,
+// Seed of the coffee catalog: one manual collection, products with Size x Grind variants,
 // the 11 `coffee.*` metafields (references resolved to metaobject ids), all published to the Online Store.
 // Products are written with productSet keyed by handle, so a repeat run updates instead of duplicating.
+// productSet is authoritative for list fields: variants, metafields and collections missing from the input are
+// deleted, so a repeat run converges each product to the canonical state instead of merging into it.
 
 import { assertNoUserErrors } from './user-errors.js';
 
@@ -80,6 +82,10 @@ export function buildMetafields(product, { types, roasterIds, processIds }) {
   return Object.entries(values).map(([key, value]) => ({ namespace: NAMESPACE, key, type: types[key], value }));
 }
 
+/**
+ * The full productSet input for one product. `collections`, `variants` and `metafields` replace the product's
+ * lists in the store; variants are sent without `id`.
+ */
 export function buildProductSetInput(product, { roasterTitle, processTitle, collectionId, metafields }) {
   return {
     handle: product.handle,
