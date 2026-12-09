@@ -21,7 +21,7 @@ What a run does:
 - Writes each product with `productSet`, matched by handle: title, vendor (the roaster), product type `Coffee`, description, the `Size` x `Grind` options and variants, the 11 `coffee.*` metafields, collection membership. Metaobject references are resolved to entry ids.
 - Publishes each product to the Online Store if it is not already published.
 
-A repeat run does not duplicate anything: existing products are updated in place (`SYNCED`), the collection is reused, and already published products are not published again.
+A repeat run does not duplicate products: they are matched by handle and written again (`SYNCED`), the collection is reused, and already published products are not published again. The write is authoritative, not a merge: for list fields [`productSet`](https://shopify.dev/docs/api/admin-graphql/2026-10/mutations/productSet) deletes the entries that are not in the input, so variants, metafields and collection memberships that are not in the source are removed and each product converges to the canonical state. The variants are sent without an `id`.
 
 Pilot products are `yirgacheffe-kochere`, `huila-supremo`, `cerrado-mineiro`, `sumatra-mandheling` and `decaf-colombia-sugarcane`: four roast levels, three processes and a decaf.
 

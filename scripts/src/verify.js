@@ -281,6 +281,22 @@ export function planFilterChecks(expected, { roasterIds, processIds }) {
 }
 
 /**
+ * True when the Admin API refused a query because of its metafield filter: a GraphQL error in an HTTP 200
+ * response that mentions the metafield or the filter. HTTP failures (5xx, 401), throttling and syntax errors
+ * are not rejections. The changelog does not fix the message text:
+ * https://shopify.dev/changelog/posts/invalid-metafield-queries-now-return-errors-in-the-graphql-admin-api
+ */
+export function isMetafieldFilterRejection(error) {
+  return (
+    error instanceof ShopifyClientError &&
+    error.status === 200 &&
+    !error.throttled &&
+    Array.isArray(error.errors) &&
+    error.errors.some(({ message }) => /metafield|filter/i.test(message ?? ''))
+  );
+}
+
+/**
  * Runs the filter plan against the store. Metafield search indexing can lag a little behind writes,
  * so a count mismatch is retried a few times before it counts as a failure.
  */
@@ -315,7 +331,7 @@ export async function verifyPlatformFilters({
         `filter ${label}: the Admin API accepted it, but 2026-10 should reject filtering by a non-filterable metafield`,
       );
     } catch (error) {
-      if (!(error instanceof ShopifyClientError) || error.throttled) throw error;
+      if (!isMetafieldFilterRejection(error)) throw error;
     }
   }
   return { failures, checked: checks.length + rejected.length };

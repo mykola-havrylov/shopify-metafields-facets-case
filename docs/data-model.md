@@ -50,7 +50,12 @@ All eleven definitions have storefront access `PUBLIC_READ`. "Filterable" means:
 | `harvest_year`  | `number_integer`              | no         | 2000-2100                                               | Product page only                          |
 | `brew_guide`    | `rich_text_field`             | no         | -                                                       | Product page only                          |
 
-Why four are not facets: `tasting_notes` and `variety` have high-cardinality vocabularies (a facet group is capped at 200 unique values and shows at most 100 to customers), `harvest_year` is not a buying criterion in this catalog, and `rich_text_field` cannot be filtered at all.
+Why four are not facets (distinct values counted with `canonicalCatalog()` in `scripts/src/catalog.js`, 28 products):
+
+- `variety` has 10 distinct values, few enough for a facet. It is not one because the variety is not a buying criterion for this audience.
+- `tasting_notes` has 51 distinct values. They are free-form editorial text written per product, and in a real catalog the list would grow past the 100 values a filter group can display ([storefront filtering UX](https://shopify.dev/docs/storefronts/themes/navigation-search/filtering/storefront-filtering/storefront-filtering-ux)).
+- `harvest_year` is not a buying criterion in this catalog.
+- `rich_text_field` cannot be filtered at all.
 
 `Size` and `Grind` are product options (variants `Size x Grind`), not metafields. A variant-only attribute would have to be a variant metafield.
 

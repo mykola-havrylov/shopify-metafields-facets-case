@@ -41,8 +41,14 @@
 
 {%- capture product_cards -%}
   {%- assign skip_card_styles = false -%}
+  {%- assign card_count = 0 -%}
   {%- for product in source.products -%}
     {%- if product.metafields.coffee.roaster.value.system.handle == roaster.system.handle -%}
+      {%- assign card_count = card_count | plus: 1 -%}
+      {%- assign lazy_load = false -%}
+      {%- if card_count > 2 -%}
+        {%- assign lazy_load = true -%}
+      {%- endif -%}
       <li class="grid__item">
         {%- render 'card-product',
           card_product: product,
@@ -50,6 +56,7 @@
           show_secondary_image: false,
           show_vendor: false,
           show_rating: false,
+          lazy_load: lazy_load,
           skip_styles: skip_card_styles,
           section_id: section.id,
           product_view_context: 'page'
