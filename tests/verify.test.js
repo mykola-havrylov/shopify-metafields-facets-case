@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { before, describe, it } from 'node:test';
 import { seedCatalog } from '../scripts/src/catalog-seed.js';
+import { ShopifyClientError } from '../scripts/src/client.js';
 import { canonicalCatalog } from '../scripts/src/catalog.js';
 import { loadDefinitionFiles } from '../scripts/src/definitions.js';
 import { loadDictionaryFiles } from '../scripts/src/dictionaries.js';
@@ -170,6 +171,55 @@ describe('platform filter checks', () => {
     const { failures } = await verifyPlatformFilters({ client, expected: catalog, ...filterArgs(state) });
     assert.equal(failures.length, NON_FILTERABLE_KEYS.length);
     assert.ok(failures.every((f) => /should reject filtering by a non-filterable metafield/.test(f)));
+  });
+
+  /** The fake store's client, except that queries on a non-filterable metafield fail with `error`. */
+  const failingOnNonFilterable = (client, error) => ({
+    graphql: async (query, variables) => {
+      if (NON_FILTERABLE_KEYS.some((key) => variables?.query?.includes(`metafields.coffee.${key}:`))) throw error;
+      return client.graphql(query, variables);
+    },
+  });
+
+  it('counts a GraphQL error about the metafield filter at HTTP 200 as a rejection', async () => {
+    const { client, state } = await seeded();
+    const error = new ShopifyClientError('Admin API returned GraphQL errors', {
+      status: 200,
+      errors: [{ message: 'Metafield coffee.variety cannot be used to filter products' }],
+    });
+    const { failures } = await verifyPlatformFilters({
+      client: failingOnNonFilterable(client, error),
+      expected: catalog,
+      ...filterArgs(state),
+    });
+    assert.deepEqual(failures, []);
+  });
+
+  it('fails on an HTTP error instead of counting it as a rejection', async () => {
+    const { client, state } = await seeded();
+    for (const status of [500, 401]) {
+      const error = new ShopifyClientError(`Admin API request failed with HTTP ${status}`, { status });
+      await assert.rejects(
+        verifyPlatformFilters({
+          client: failingOnNonFilterable(client, error),
+          expected: catalog,
+          ...filterArgs(state),
+        }),
+        (thrown) => thrown === error,
+      );
+    }
+  });
+
+  it('fails on a GraphQL error that is not about the metafield filter', async () => {
+    const { client, state } = await seeded();
+    const error = new ShopifyClientError('Admin API returned GraphQL errors', {
+      status: 200,
+      errors: [{ message: 'Parse error on "}" (RCURLY) at [1, 2]' }],
+    });
+    await assert.rejects(
+      verifyPlatformFilters({ client: failingOnNonFilterable(client, error), expected: catalog, ...filterArgs(state) }),
+      (thrown) => thrown === error,
+    );
   });
 
   it('retries a count mismatch before failing, then reports it', async () => {

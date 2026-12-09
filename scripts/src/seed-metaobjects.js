@@ -2,6 +2,8 @@
 // Entries of publishable definitions (roaster) are set to ACTIVE; without that they are invisible on the storefront.
 // `process_method` has no publishable capability, so its entries have no status at all.
 
+import { assertNoUserErrors } from './user-errors.js';
+
 const METAOBJECT_BY_HANDLE = `#graphql
   query MetaobjectByHandle($handle: MetaobjectHandleInput!) {
     metaobjectByHandle(handle: $handle) {
@@ -100,12 +102,7 @@ export async function seedMetaobjects({ client, entries, dryRun = false }) {
       ...(status && { capabilities: { publishable: { status } } }),
     };
     const { metaobjectUpsert } = await client.graphql(UPSERT_METAOBJECT, { handle: { type, handle }, metaobject });
-    if (metaobjectUpsert.userErrors.length > 0) {
-      const details = metaobjectUpsert.userErrors.map(
-        ({ field, message, code }) => `${(field ?? []).join('.')}: ${message} (${code})`,
-      );
-      throw new Error(`Seeding ${type}/${handle} failed: ${details.join('; ')}`);
-    }
+    assertNoUserErrors(`Seeding ${type}/${handle}`, metaobjectUpsert.userErrors);
     results.push({ type, handle, status: existing ? 'updated' : 'created', changes });
   }
 

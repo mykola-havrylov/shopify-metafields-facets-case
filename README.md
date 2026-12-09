@@ -1,6 +1,6 @@
 # Shopify metafields and facets: a coffee catalog without a filter app
 
-A Dawn-based theme and a set of idempotent Admin API scripts that model a coffee catalog with **native metafields and metaobjects** and filter it with **Search & Discovery facets**: no third-party filter app.
+A Dawn-based theme and a set of repeatable Admin API scripts that model a coffee catalog with **native metafields and metaobjects** and filter it with **Search & Discovery facets**: no third-party filter app.
 
 ## Live demo
 
@@ -28,7 +28,7 @@ Filtering in action: swatch filter, two list filters and a grouped numeric filte
 ## What it shows
 
 - A **data model** built from two metaobject definitions and eleven product metafields, with the validations and storefront access that Search & Discovery needs.
-- A **migration workflow** on a deliberately dirty export: normalization with a dictionary, unknown values that stop the run, an idempotent seed, a pilot batch, then the full catalog, and a verification script.
+- A **migration workflow** on a deliberately dirty export: normalization with a dictionary, unknown values that stop the run, a seed that converges on repeat runs, a pilot batch, then the full catalog, and a verification script.
 - **Faceted filtering** with seven filters: single and list text, two numeric filters merged into labelled groups, a boolean and two metaobject references (one of them a visual color swatch).
 - A **theme layer** in Liquid: a spec list on the product page and a page per roaster, both rendered from the metafields, plus filters that also work without JavaScript.
 - A **batch media job**: AI-generated product images uploaded and attached through the Admin API, idempotent and validated before anything is sent.
@@ -48,12 +48,12 @@ Product metafields live in the `coffee` namespace; two metaobject definitions, `
 | `cupping_score` | `number_decimal`              | yes   | 0 to 100, grouped into ranges                           |
 | `altitude_masl` | `number_integer`              | yes   | 0 to 3000, grouped into ranges                          |
 | `decaf`         | `boolean`                     | yes   |                                                         |
-| `tasting_notes` | `list.single_line_text_field` | no    | high cardinality, shown as chips                        |
-| `variety`       | `list.single_line_text_field` | no    | high-cardinality vocabulary                             |
+| `tasting_notes` | `list.single_line_text_field` | no    | free-form text (51 values), shown as chips              |
+| `variety`       | `list.single_line_text_field` | no    | 10 values, not a buying criterion here                  |
 | `harvest_year`  | `number_integer`              | no    | product page only                                       |
 | `brew_guide`    | `rich_text_field`             | no    | product page only                                       |
 
-Exactly seven are filterable, and the other four are deliberately not: a filter group is capped at 200 unique values and rich text cannot be filtered. Size and grind are product options, not metafields. Details, validations and the facet eligibility rules are in [docs/data-model.md](docs/data-model.md).
+Exactly seven are filterable, and the other four are deliberately not: variety and harvest year are not buying criteria here, tasting notes are free-form text, and rich text cannot be filtered. Size and grind are product options, not metafields. Details, validations and the facet eligibility rules are in [docs/data-model.md](docs/data-model.md); the main design choices and their alternatives are in [docs/decisions.md](docs/decisions.md).
 
 ## Normalization and verification
 
@@ -69,7 +69,7 @@ The source is a generated export in `data/source/products.raw.json` with synonym
 
 `npm run verify` then checks the store against the same source of truth: missing products or metafields, values outside a dictionary, unexpected products (a handle with a numeric suffix means a duplicate), incomplete `Size x Grind` variants and prices, missing images and facet groups over 200 values. It also runs Admin API product searches on the seven metafields that have `adminFilterable` enabled and compares the counts with the source data, and confirms that a search on the four others is rejected, as it is on API version `2026-10`. That checks the data behind the facets; it does not test Search & Discovery itself, whose storefront facets were checked in the browser ([docs/facets.md](docs/facets.md), [docs/quality.md](docs/quality.md)). See [docs/seed-and-verify.md](docs/seed-and-verify.md).
 
-The scripts that write to the store (`definitions`, `seed:metaobjects`, `seed:catalog`, `upload-images`) are safe to repeat: the second run reports `EXISTS`, `UNCHANGED` or `SYNCED` and creates nothing. Each of them has a `--dry-run` that only reads.
+`definitions`, `seed:metaobjects` and `upload-images` skip unchanged data: a second run reports `EXISTS` or `UNCHANGED` and writes nothing. `seed:catalog` is authoritative instead: products are matched by handle, so it never duplicates them, and a repeat run converges each product to the canonical state (`SYNCED`). [`productSet`](https://shopify.dev/docs/api/admin-graphql/2026-10/mutations/productSet) replaces list fields, so variants, metafields and collection memberships that are not in the source are removed. Every script that writes has a `--dry-run` that only reads.
 
 ## Search & Discovery filters
 
@@ -88,7 +88,7 @@ assets/ config/ layout/ locales/ sections/ snippets/ templates/   the theme (rep
 scripts/   Admin API client, definitions, normalization, seeds, verify, images
 data/      generated source data, image prompts and the AI-generated images
 docs/      data model, normalization, facets, theme, quality, asset records
-tests/     130 unit tests, no network
+tests/     133 unit tests, no network
 ```
 
 Requirements: Node 22 or newer, and the [Shopify CLI](https://shopify.dev/docs/api/shopify-cli) for `theme dev` and Theme Check.
@@ -125,9 +125,9 @@ Then connect the repository to the store's themes (Online Store, Themes, Add the
 
 [docs/quality.md](docs/quality.md) has the full results. In short, the browser checks ran on the local development server and Lighthouse on the published store:
 
-- `axe-core`: 0 violations on the collection, product and roaster pages at 1280 and 375 px.
+- `axe-core` 4.10.2 in the browser against `shopify theme dev` on 2026-10-08: 0 violations on the collection, product and roaster pages at 1280 and 375 px.
 - Keyboard, no-JavaScript, reduced-motion and 200% text reviewed; a filter ticked with the keyboard keeps focus, and the filters work without JavaScript.
-- Lighthouse on the published store, mobile, median of three runs (Performance / Accessibility / Best Practices / SEO): collection 97 / 97 / 100 / 100, product page 93 / 97 / 100 / 100, roaster page 89 / 97 / 100 / 100. CLS is 0 everywhere and LCP is 2.1 to 3.5 s. The Accessibility 97 is a contrast report on elements that Dawn's reveal-on-scroll animation has not shown yet, and the roaster page LCP is slowed by a lazy-loaded card image; both are explained in the quality notes.
+- Lighthouse on the published store, mobile, median of three runs (Performance / Accessibility / Best Practices / SEO): collection 97 / 97 / 100 / 100, product page 93 / 97 / 100 / 100, roaster page 89 / 97 / 100 / 100. CLS is 0 everywhere and LCP is 2.1 to 3.5 s. The Accessibility 97 is a separate measurement from the axe-core run above: one contrast audit that flags elements below the first screen, which Dawn's reveal-on-scroll animation starts almost transparent. That these are mid-animation snapshots is a hypothesis, not confirmed. The roaster page numbers were recorded on 2026-10-08, before `sections/main-roaster.liquid` began loading its first two card images eagerly. Both are explained in the quality notes.
 - Theme Check: 0 errors; the 9 warnings come from files inherited from Dawn.
 
 ## Limits of the approach

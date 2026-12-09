@@ -8,7 +8,7 @@ Acceptance pass of 2026-10-08 on the `dev` branch. The browser checks below were
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
 | `npm run format:check` | clean                                                                                              |
 | `npm run lint`         | clean                                                                                              |
-| `npm test`             | 130 tests pass (client, definitions, normalization, seed, images, verify, `facets.js` logic)       |
+| `npm test`             | 133 tests pass (client, definitions, normalization, seed, images, verify, `facets.js` logic)       |
 | Theme Check            | 0 errors, 9 warnings; all 9 come from files inherited from Dawn, none from this repository's files |
 | `axe-core` 4.10.2      | 0 violations on the collection, two product pages and a roaster page, at 1280 and 375 px           |
 
@@ -16,16 +16,16 @@ Acceptance pass of 2026-10-08 on the `dev` branch. The browser checks below were
 
 Measured on 2026-10-08 on the published store (the theme connected to `main`), not on the local server. Lighthouse 13.4.1 in Chrome DevTools, mobile emulation with simulated throttling (150 ms round trip, 1.6 Mbps, 4x CPU slowdown), all four categories, three runs per page. The table shows the median; the range of the three Performance scores is in brackets.
 
-| Page                                   | Performance   | Accessibility | Best Practices | SEO | FCP   | LCP   | TBT   | CLS | Speed Index |
-| -------------------------------------- | ------------- | ------------- | -------------- | --- | ----- | ----- | ----- | --- | ----------- |
-| Collection `/collections/coffee`       | 97 (97 to 98) | 97            | 100            | 100 | 1.9 s | 2.1 s | 78 ms | 0   | 2.4 s       |
-| Product `/products/rwanda-natural-lot` | 93 (88 to 96) | 97            | 100            | 100 | 2.3 s | 2.8 s | 26 ms | 0   | 2.8 s       |
-| Roaster `/pages/roasters/sunday-bean`  | 89 (88 to 97) | 97            | 100            | 100 | 1.9 s | 3.5 s | 51 ms | 0   | 2.2 s       |
+| Page                                                        | Performance   | Accessibility | Best Practices | SEO | FCP   | LCP   | TBT   | CLS | Speed Index |
+| ----------------------------------------------------------- | ------------- | ------------- | -------------- | --- | ----- | ----- | ----- | --- | ----------- |
+| Collection `/collections/coffee`                            | 97 (97 to 98) | 97            | 100            | 100 | 1.9 s | 2.1 s | 78 ms | 0   | 2.4 s       |
+| Product `/products/rwanda-natural-lot`                      | 93 (88 to 96) | 97            | 100            | 100 | 2.3 s | 2.8 s | 26 ms | 0   | 2.8 s       |
+| Roaster `/pages/roasters/sunday-bean`, before the fix below | 89 (88 to 97) | 97            | 100            | 100 | 1.9 s | 3.5 s | 51 ms | 0   | 2.2 s       |
 
 What the numbers do and do not say:
 
-- **Accessibility 97 comes from one audit, color contrast.** Axe reports `#fdfdfd` text on white (1.01:1) for 31 elements on the collection, 28 on the product page and 3 on the roaster page. On the collection and roaster pages every one of them is below the first screen (product card titles and prices, the newsletter block in the footer), and that is where Dawn's reveal-on-scroll animation starts elements almost transparent. The contrast measured with the animation finished is in the section below and passes. The most likely explanation is a snapshot taken mid-fade-in, but the run was not repeated with the animation turned off, so this is not confirmed.
-- **The roaster page LCP varies from 2.3 to 3.7 s.** The largest element there is the image of the first product card, which is lazy-loaded and has no `fetchpriority`, so its download starts 180 to 300 ms after it is discovered. On the product page the main image is eager but also has no `fetchpriority="high"`. Neither was changed after these runs.
+- **Accessibility 97 comes from one audit, color contrast.** This is a different measurement from the `axe-core` run in the table above: that one ran in the browser against `shopify theme dev` on 2026-10-08 and found no violations; this one is Lighthouse on the published store. Lighthouse reports `#fdfdfd` text on white (1.01:1) for 31 elements on the collection, 28 on the product page and 3 on the roaster page. On the collection and roaster pages every one of them is below the first screen (product card titles and prices, the newsletter block in the footer), where Dawn's reveal-on-scroll animation (`animations_reveal_on_scroll`, on in `config/settings_data.json`) starts elements almost transparent. Hypothesis: Lighthouse audits those elements before they have faded in. It is not confirmed: the runs were not repeated with the animation turned off. The contrast with the animation finished is in the section below.
+- **The roaster page LCP varied from 2.3 to 3.7 s, before the fix.** The largest element there is the image of the first product card. The section rendered its cards without `lazy_load`, so `card-product.liquid` made every card image lazy and the download started 180 to 300 ms after the image was discovered. `sections/main-roaster.liquid` now passes `lazy_load: false` to the first two cards, as Dawn's collection grid does. The roaster row in the table was recorded before that change. On the product page the main image is eager but has no `fetchpriority="high"`; that is unchanged.
 - **Page weight is mostly Shopify's own code.** The 1.6 to 1.8 MB and 340 to 360 requests per page are dominated by scripts the platform injects (checkout preloads, web pixels, shop-js, analytics), which a theme cannot remove. Product images are 25 to 145 KB per page, served as WebP through `image_url`. The long tasks Lighthouse lists all belong to those scripts.
 - Best Practices and SEO are 100 on all three pages; CLS is 0.
 

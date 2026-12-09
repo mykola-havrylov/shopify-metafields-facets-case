@@ -7,7 +7,7 @@ Filtering uses Shopify's native storefront filtering (Search & Discovery) render
 The seven filters are enabled by hand; the theme only renders what the app returns.
 
 1. Open **Apps → Search & Discovery → Filters → Add filter → Product metafield**.
-2. Add, in this order: `coffee.roaster`, `coffee.origin`, `coffee.process`, `coffee.roast_level`, `coffee.cupping_score`, `coffee.altitude_masl`, `coffee.decaf`. A metafield only appears in the list when its definition has storefront access.
+2. Add, in this order: `coffee.roaster`, `coffee.origin`, `coffee.process`, `coffee.roast_level`, `coffee.cupping_score`, `coffee.altitude_masl`, `coffee.decaf`. Every definition here has storefront access. The [Help Center](https://help.shopify.com/en/manual/online-store/storefront-search/search-and-discovery-filters) requires it for visual filters based on custom metafields: both the metaobject and the metafield definition need storefront access.
 3. For `coffee.process` set the display type to **Visual**: Shopify then uses the `color` field of the `process_method` entry as the swatch and its `title` as the label.
 4. Leave Availability and Price if they are wanted.
 
